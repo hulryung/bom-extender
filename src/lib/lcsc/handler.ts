@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server';
-
-export const runtime = 'edge';
+// JLCPCB lookup behind GET /api/lcsc?part=C12345.
+// Uses only web-standard APIs: the Cloudflare Worker serves it in production
+// (worker/index.ts) and `next dev` serves it locally (route.dev.ts).
 
 interface JlcpcbComponent {
   componentCode: string;
@@ -40,18 +40,18 @@ function parsePrices(priceList: JlcpcbComponent['componentPrices']) {
     }));
 }
 
-export async function GET(request: NextRequest) {
-  const partNumber = request.nextUrl.searchParams.get('part');
+export async function handleLcscRequest(request: Request): Promise<Response> {
+  const partNumber = new URL(request.url).searchParams.get('part');
 
   if (!partNumber) {
-    return NextResponse.json(
+    return Response.json(
       { error: 'Part number is required' },
       { status: 400 }
     );
   }
 
   if (!partNumber.match(/^C\d+$/)) {
-    return NextResponse.json(
+    return Response.json(
       { error: 'Invalid LCSC part number format' },
       { status: 400 }
     );
@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
     const data: JlcpcbSearchResponse = await response.json();
 
     if (data.code !== 200 || !data.data?.componentPageInfo?.list?.length) {
-      return NextResponse.json(
+      return Response.json(
         { error: 'Part not found' },
         { status: 404 }
       );
@@ -91,14 +91,14 @@ export async function GET(request: NextRequest) {
     );
 
     if (!component) {
-      return NextResponse.json(
+      return Response.json(
         { error: 'Part not found' },
         { status: 404 }
       );
     }
 
     // 정규화된 응답 반환
-    return NextResponse.json({
+    return Response.json({
       partNumber: component.componentCode,
       manufacturer: component.componentBrandEn || 'Unknown',
       mpn: component.componentModelEn || '',
@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error('JLCPCB fetch error:', error);
-    return NextResponse.json(
+    return Response.json(
       { error: error instanceof Error ? error.message : 'Failed to fetch part info' },
       { status: 500 }
     );
