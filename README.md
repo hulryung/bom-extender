@@ -41,7 +41,8 @@ Comment,Designator,Footprint,LCSC,Quantity
 
 ## Tech Stack
 
-- **Framework**: Next.js 15 (App Router)
+- **Framework**: Next.js 16 (App Router, static export)
+- **Hosting**: Cloudflare Workers (static assets + one API route)
 - **UI**: shadcn/ui + Tailwind CSS
 - **State Management**: Zustand + Immer
 - **CSV Parsing**: PapaParse
@@ -73,8 +74,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ### Production Build
 
 ```bash
-npm run build
-npm start
+npm run build     # writes the static site to out/
+npm run preview   # builds, then serves the site and API locally with Wrangler
 ```
 
 ## Usage
@@ -89,7 +90,7 @@ npm start
 ```
 src/
 ├── app/
-│   ├── api/lcsc/route.ts    # LCSC API proxy (Edge Function)
+│   ├── api/lcsc/route.dev.ts # LCSC API route, used only by `next dev`
 │   ├── layout.tsx
 │   └── page.tsx             # Main page
 ├── components/
@@ -109,7 +110,10 @@ src/
     │   └── exporter.ts      # Excel/CSV export
     └── lcsc/
         ├── api.ts           # LCSC API client
+        ├── handler.ts       # LCSC API proxy (shared by Worker and dev)
         └── rate-limiter.ts  # Request throttling
+worker/
+└── index.ts                 # Cloudflare Worker entry (/api/lcsc)
 ```
 
 ## API Rate Limiting
@@ -120,11 +124,11 @@ The application includes built-in rate limiting to avoid overwhelming the LCSC A
 
 ## Deployment
 
-This project can be deployed to Vercel or any platform that supports Next.js:
+The site runs on Cloudflare Workers. The pages are static files, and a small Worker answers `/api/lcsc`. Settings are in `wrangler.jsonc`.
 
 ```bash
-# Deploy to Vercel
-npx vercel
+npx wrangler login   # first time only
+npm run deploy
 ```
 
 ## License
